@@ -13,7 +13,8 @@ xhost +local: > /dev/null 2>&1
 # プロジェクトルートは ACSL 共通規約 ACSL_WORK_DIR を必須化する。
 # (共有コマンドはスクリプト位置が .acsl/ 側でプロジェクトルートと別なので自己導出しない)
 WORK_DIR="${ACSL_WORK_DIR:?ACSL_WORK_DIR 未設定 (bashrc を source して下さい)}"
-IMAGE="${ISAAC_SIM_IMAGE:-kasekiguchi/acsl-common:isaac-sim6-jazzy_x86}"
+# 既定 = Isaac Sim 6.2 (2026-12-09 昇格)。旧 6.0.1 は ISAAC_SIM_IMAGE=...:isaac-sim6-jazzy_x86 で戻せる
+IMAGE="${ISAAC_SIM_IMAGE:-kasekiguchi/acsl-common:isaac-sim62-jazzy_x86}"
 
 # Isaac Sim イメージの存在確認 (出力フォーマット非依存に docker image inspect で判定。
 # dimages の列レイアウトは環境 (containerd image-store 等) で変わるため parse しない)。
