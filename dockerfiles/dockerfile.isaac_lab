@@ -1,0 +1,47 @@
+# Isaac Lab 3.0 入り RL 学習イメージ (isaac-sim62-jazzy の上に Isaac Lab を焼く)
+#
+# 用途: robot_g1 (unitree_rl_lab) 等の RL 学習。シミュレーション実行用の
+#       isaac-sim62-jazzy とは別イメージ (学習依存 ~10GB を sim イメージに混ぜない)。
+#
+# ビルド: dbuild isaac-sim62-jazzy isaac-lab30-jazzy isaac_lab
+#   → kasekiguchi/acsl-common:isaac-lab30-jazzy_x86
+#   (素の docker build:
+#     docker build -t kasekiguchi/acsl-common:isaac-lab30-jazzy_x86 \
+#         -f $ACSL_ROS2_DIR/dockerfiles/dockerfile.isaac_lab $ACSL_ROS2_DIR/dockerfiles)
+#
+# 構成:
+#  - IsaacLab release/3.0.0 (Isaac Sim 6.2 対応) を /opt/IsaacLab に clone し、
+#    Kit Python (3.12) へ editable install + rsl_rl を導入 (torch 2.11/cu13 も入る)。
+#  - unitree_rl_lab / robot_g1 の拡張はイメージに焼かず、実行時に mount +
+#    PYTHONPATH で載せる (タスク登録は gym.register の遅延 entry point 文字列
+#    なので pip install 不要。robot_g1/scripts/g1lab 参照)。
+#
+# Isaac Sim 6.0.1 に戻す場合: --build-arg BASE_IMAGE=kasekiguchi/acsl-common:isaac-sim6-jazzy_x86
+#   と --build-arg ISAACLAB_REF=v3.0.0-beta2 (6.0 対応タグ) を指定。
+ARG BASE_IMAGE=kasekiguchi/acsl-common:isaac-sim62-jazzy_x86
+FROM ${BASE_IMAGE}
+
+USER root
+ENV DEBIAN_FRONTEND=noninteractive
+
+# clone と一部 pip パッケージのビルドに必要
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git git-lfs build-essential cmake \
+    && rm -rf /var/lib/apt/lists/*
+
+# IsaacLab release/3.0.0 (2026-12-10 時点 HEAD に pin)
+ARG ISAACLAB_REF=0e073af84d22439a71dcbb5078d37e354673c058
+RUN git clone --filter=blob:none https://github.com/isaac-sim/IsaacLab.git /opt/IsaacLab \
+    && git -C /opt/IsaacLab checkout ${ISAACLAB_REF} \
+    && ln -s /isaac-sim /opt/IsaacLab/_isaac_sim
+
+# IsaacLab 拡張 + rsl_rl を Kit Python へ導入
+RUN cd /opt/IsaacLab && TERM=xterm ./isaaclab.sh --install rsl_rl
+
+# unitree_rl_lab の train/play スクリプトが使う追加依存 (IsaacLab には含まれない)
+# moviepy は train.py --video (学習中の viewport 録画) 用
+RUN /opt/IsaacLab/_isaac_sim/python.sh -m pip install --no-cache-dir \
+        argcomplete "moviepy>=1.0.3,<2.0.0.dev0"
+
+WORKDIR /opt/IsaacLab
+ENTRYPOINT ["/bin/bash"]
