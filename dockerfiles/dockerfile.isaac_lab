@@ -24,9 +24,10 @@ FROM ${BASE_IMAGE}
 USER root
 ENV DEBIAN_FRONTEND=noninteractive
 
-# clone と一部 pip パッケージのビルドに必要
+# clone と一部 pip パッケージのビルドに必要。
+# libusb-1.0-0: TensorBoard 起動時に open3d の TB プラグインが要求 (無いと即死)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git git-lfs build-essential cmake \
+        git git-lfs build-essential cmake libusb-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # IsaacLab release/3.0.0 (2026-12-10 時点 HEAD に pin)
