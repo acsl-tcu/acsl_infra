@@ -21,6 +21,19 @@ image_rf_robot などはbase イメージからプロジェクトのデプロイ
   その deploy の全許可 mode の backend-smoke が PASS した時点で自動 dpush される。
   これが**正式イメージ** (= 監査済み) の供給経路。**派生イメージの手動 dpush は原則しない**。
 
+## 原則：イメージは各PCが自前で構築する（PC 間で運ばない）
+
+新しいPCでイメージが必要になったら、**そのPCで project の `./setup <mode>` を実行してビルドする**。
+例: `./setup isaacsim`（project_drone2。中で `dbuild nvcr.io/nvidia/isaac-sim:6.2.0 isaac-sim62-jazzy isaac_sim` を実行）。
+
+- **やらないこと**: `docker save | ssh ... docker load` などで、別のPCでできたイメージを運ぶこと。
+  Docker Hub に無い巨大イメージ（Isaac Sim / Isaac Lab 系）も同じ。「Hub に前例がないから転送」は誤り。
+- **コンテナ内で手作業で入れたパッケージや設定は、すべて Dockerfile に書く。**
+  `docker exec` で `apt install` したまま使い続けない。ビルドだけで同じ環境が再現できる状態にする。
+- 新しいイメージ（例: `isaac-lab30-jazzy`）を足したら、その `dbuild` を使う側の project / robot リポの
+  `setup` のモードに入れ、`./setup <mode>` だけで構築できるようにする（手順を echo で案内するだけにしない）。
+- 理由: どのPCでも同じ手順で作り直せること（再現性）。運んだイメージや手作業の変更は、出どころを追えず再ビルドで消える。
+
 ## ベースイメージの作成
 
 ```bash
