@@ -31,5 +31,6 @@
 - PRs should describe the change, link the related issue or project context, and note how you verified it (commands, logs, or screenshots when UI/docs change).
 
 ## Configuration & Environment Tips
+- Docker images are built on each host via the project's `./setup <mode>` (e.g. `./setup isaacsim`); never copy images between hosts (`docker save`/`load`), and put every package installed by hand into the Dockerfile. See `dockerfiles/readme.md`.
 - Most development assumes a Docker-based ROS 2 workspace (`/root/ros2_ws` in container) bound to this repo.
 - Keep project-specific environment variables (e.g., `PROJECT`, `ROS_DOMAIN_ID`) in the relevant env files or launch scripts.
